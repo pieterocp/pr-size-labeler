@@ -1,12 +1,17 @@
-FROM alpine:3.15
+FROM alpine:3.22
 
-RUN apk add --no-cache bash curl jq wget
-RUN mkdir -p "$HOME/bin" && \
-    cd "$HOME/bin" && \
-    wget https://github.com/denisidoro/docpars/releases/download/v0.2.0/docpars-v0.2.0-x86_64-unknown-linux-musl.tar.gz && tar xvfz docpars-v0.2.0-x86_64-unknown-linux-musl.tar.gz -C ./ && \
-    chmod +x docpars
+# Install packages in one layer
+RUN apk add --no-cache bash curl jq
 
-ADD entrypoint.sh /entrypoint.sh
-ADD src /src
+ENV HOME=/root
+WORKDIR $HOME/bin
+
+# Copy and set permissions in a single step to reduce layers
+COPY lib/docpars .
+RUN chmod +x docpars
+
+# Copy scripts
+COPY entrypoint.sh /entrypoint.sh
+COPY src /src
 
 ENTRYPOINT ["/entrypoint.sh"]

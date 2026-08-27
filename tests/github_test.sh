@@ -25,7 +25,7 @@ function test_should_count_changes_ignore_line_deletions() {
 }
 
 # NOTE: when `files_to_ignore` or `ignore_file_deletions` is set, we have to invoke the PR files API and iterate each file
-# one at at time. This is why the mock call is diffent in the subsequent test cases
+# one at at time. This is why the mock call is different in the subsequent test cases
 function test_should_count_changes_ignore_file_deletions() {
   ignore_file_deletions='true'
 
