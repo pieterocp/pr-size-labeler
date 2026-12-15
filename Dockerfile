@@ -1,5 +1,6 @@
-FROM alpine/curl:8.14.1
+FROM curlimages/curl:8.14.1
 
+USER root
 ENV HOME=/root
 WORKDIR $HOME/bin
 
