@@ -1,16 +1,15 @@
-FROM alpine:3.22
+FROM alpine/curl:8.14.1
 
-# Install packages in one layer
-RUN apk add --no-cache bash curl jq
+# bash and jq come from pre-built images, so the build needs no `apk add` network round trip.
+COPY --from=bash:5.3 /usr/local/bin/bash /usr/local/bin/bash
+COPY --from=bash:5.3 /usr/lib/libncursesw.so.6 /usr/lib/libncursesw.so.6
+COPY --from=ghcr.io/jqlang/jq:1.8.1 /jq /usr/local/bin/jq
 
 ENV HOME=/root
 WORKDIR $HOME/bin
 
-# Copy and set permissions in a single step to reduce layers
-COPY lib/docpars .
-RUN chmod +x docpars
+COPY --chmod=755 lib/docpars .
 
-# Copy scripts
 COPY entrypoint.sh /entrypoint.sh
 COPY src /src
 
