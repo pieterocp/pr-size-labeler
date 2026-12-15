@@ -1,12 +1,16 @@
-FROM alpine:3.15
+FROM curlimages/curl:8.14.1
 
-RUN apk add --no-cache bash curl jq wget
-RUN mkdir -p "$HOME/bin" && \
-    cd "$HOME/bin" && \
-    wget https://github.com/denisidoro/docpars/releases/download/v0.2.0/docpars-v0.2.0-x86_64-unknown-linux-musl.tar.gz && tar xvfz docpars-v0.2.0-x86_64-unknown-linux-musl.tar.gz -C ./ && \
-    chmod +x docpars
+USER root
 
-ADD entrypoint.sh /entrypoint.sh
-ADD src /src
+# Layers are ordered from least to most frequently changing, so editing the
+# scripts only rebuilds the last two COPY layers.
+
+# bash and jq come from pre-built images, so the build needs no `apk add` network round trip.
+COPY --from=bash:5.3 /usr/local/bin/bash /usr/local/bin/bash
+COPY --from=bash:5.3 /usr/lib/libncursesw.so.6 /usr/lib/libncursesw.so.6
+COPY --from=ghcr.io/jqlang/jq:1.8.1 /jq /usr/local/bin/jq
+
+COPY --chmod=755 entrypoint.sh /entrypoint.sh
+COPY src /src
 
 ENTRYPOINT ["/entrypoint.sh"]
