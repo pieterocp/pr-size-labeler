@@ -1,8 +1,6 @@
 FROM curlimages/curl:8.14.1
 
 USER root
-ENV HOME=/root
-WORKDIR $HOME/bin
 
 # Layers are ordered from least to most frequently changing, so editing the
 # scripts only rebuilds the last two COPY layers.
@@ -11,8 +9,6 @@ WORKDIR $HOME/bin
 COPY --from=bash:5.3 /usr/local/bin/bash /usr/local/bin/bash
 COPY --from=bash:5.3 /usr/lib/libncursesw.so.6 /usr/lib/libncursesw.so.6
 COPY --from=ghcr.io/jqlang/jq:1.8.1 /jq /usr/local/bin/jq
-
-COPY --chmod=755 lib/docpars .
 
 COPY --chmod=755 entrypoint.sh /entrypoint.sh
 COPY src /src
