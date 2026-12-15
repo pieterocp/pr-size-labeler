@@ -115,7 +115,23 @@ docopt_i=2;for ((;docopt_i>0;docopt_i--)); do for varname in "${varnames[@]}"; \
 do declare -p "$p$varname";done;done;}
 # docopt parser above, complete command for generating this parser is `docopt.sh src/main.sh`
 
+# docopt.sh accepts unambiguous abbreviations of long flags (--github_t for --github_token).
+# Only the full flag names listed in DOC are accepted, so that invalid usage is still rejected.
+main::reject_flag_abbreviations() {
+  local arg name
+  for arg in "$@"; do
+    name="${arg%%=*}"
+    if [[ $name == --* && $name != --help && $DOC != *$'\n'"  $name="* ]]; then
+      echo "Unknown flag: '$name'" >&2
+      printf '%s\n' "$DOC" | sed -n '/^Usage:/,/^$/p' >&2
+      exit 1
+    fi
+  done
+}
+
 main() {
+  main::reject_flag_abbreviations "$@"
+
   # The generated parser reads unset positional parameters, so it can't run under `set -u`.
   local nounset=false
   if [[ $- == *u* ]]; then nounset=true; fi

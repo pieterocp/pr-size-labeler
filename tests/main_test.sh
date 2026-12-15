@@ -67,3 +67,16 @@ function test_should_parse_flags_under_the_entrypoints_strict_mode() {
 
   assert_same "labeled size/xs false" "$output"
 }
+
+function test_should_reject_flag_abbreviations() {
+  labeler::label() { echo "labeled"; }
+
+  # shellcheck disable=SC2046
+  local output
+  output=$(main --github_t=abc $(all_flags | sed 's/--github_token=abc//') --message_if_xl=m 2>&1)
+  local status=$?
+
+  assert_same 1 "$status"
+  assert_contains "Unknown flag: '--github_t'" "$output"
+  assert_not_contains "labeled" "$output"
+}
