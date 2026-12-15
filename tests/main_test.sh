@@ -2,31 +2,68 @@
 
 function set_up() {
   export PR_SIZE_LABELER_HOME="$PWD"
-  source ./src/misc.sh
+  export GITHUB_REPOSITORY="acme/widgets"
+  export GITHUB_EVENT_PATH="/dev/null"
   source ./src/main.sh
 }
 
-function test_should_assign_flags_to_variables() {
-  main::parse_args --github_token=abc --xs_label="size/xs" --message_if_xl="it's =a b" --files_to_ignore=
+function all_flags() {
+  echo --github_token=abc --github_api_url=https://api.example.com \
+    --xs_label=size/xs --xs_max_size=10 --s_label=size/s --s_max_size=100 \
+    --m_label=size/m --m_max_size=500 --l_label=size/l --l_max_size=1000 \
+    --xl_label=size/xl --fail_if_xl=false --ignore_line_deletions=false \
+    --ignore_file_deletions=false --files_to_ignore=
+}
 
-  assert_same "abc" "$github_token"
-  assert_same "size/xs" "$xs_label"
-  assert_same "it's =a b" "$message_if_xl"
-  assert_same "" "$files_to_ignore"
+function test_should_pass_flag_values_to_the_labeler() {
+  labeler::label() { printf '%s|' "$@"; }
+
+  # shellcheck disable=SC2046
+  local output
+  output=$(main $(all_flags) "--message_if_xl=it's =a b" 2>&1)
+
+  assert_same "size/xs|10|size/s|100|size/m|500|size/l|1000|size/xl|false|it's =a b||false|false|" "$output"
+}
+
+function test_should_export_github_settings() {
+  labeler::label() { echo "$GITHUB_TOKEN $GITHUB_API_URL"; }
+
+  # shellcheck disable=SC2046
+  assert_same "abc https://api.example.com" "$(main $(all_flags) --message_if_xl=m 2>&1)"
 }
 
 function test_should_reject_unknown_flags() {
-  assert_general_error "$(main::parse_args --bogus=1 2>/dev/null)"
+  labeler::label() { echo "labeled"; }
+
+  # shellcheck disable=SC2046
+  local output
+  output=$(main $(all_flags) --message_if_xl=m --bogus=1 2>&1)
+  local status=$?
+
+  assert_same 1 "$status"
+  assert_contains "Usage:" "$output"
+  assert_not_contains "labeled" "$output"
 }
 
-function test_should_not_overwrite_other_variables() {
-  PATH_BEFORE="$PATH"
-  main::parse_args --PATH=/nowhere 2>/dev/null || true
+function test_should_reject_missing_flags() {
+  labeler::label() { echo "labeled"; }
 
-  assert_same "$PATH_BEFORE" "$PATH"
-}
+  local output
+  output=$(main --github_token=abc 2>&1)
 
-function test_should_reject_arguments_that_are_not_flags() {
-  main::parse_args positional 2>/dev/null
   assert_same 1 "$?"
+  assert_not_contains "labeled" "$output"
+}
+
+function test_should_parse_flags_under_the_entrypoints_strict_mode() {
+  local output
+  # shellcheck disable=SC2046
+  output=$(bash -euo pipefail -c '
+    export PR_SIZE_LABELER_HOME="$PWD" GITHUB_REPOSITORY=a/b GITHUB_EVENT_PATH=/dev/null
+    source ./src/main.sh
+    labeler::label() { echo "labeled $1 ${14}"; }
+    main "$@"
+  ' _ $(all_flags) --message_if_xl=m 2>&1)
+
+  assert_same "labeled size/xs false" "$output"
 }
